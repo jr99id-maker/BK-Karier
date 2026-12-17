@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bimbingan Konseling Karier UNISMA</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Header / Navbar -->
+    <header class="bg-emerald-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white text-emerald-700 p-2 rounded-lg font-bold text-xl">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">BK Karier UNISMA</h1>
+                    <p class="text-xs text-emerald-200">Bimbingan & Konsultasi Karier Mahasiswa</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span id="userNameDisplay" class="text-sm font-medium hidden md:inline">Halo, Tamu</span>
+                <button id="logoutBtn" onclick="handleLogout()" class="bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded text-xs transition hidden">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6">
+
+        <!-- 1. HALAMAN LOGIN & SIGNUP -->
+        <section id="loginSection" class="max-w-md mx-auto bg-white p-6 md:p-8 rounded-xl shadow-md mt-10">
+            <!-- Pilihan Tab Auth -->
+            <div class="flex border-b mb-6">
+                <button onclick="switchAuthTab('login')" id="authTabLogin" class="w-1/2 pb-2 text-sm font-bold text-emerald-600 border-b-2 border-emerald-600 transition">Masuk</button>
+                <button onclick="switchAuthTab('signup')" id="authTabSignup" class="w-1/2 pb-2 text-sm font-medium text-slate-400 hover:text-slate-600 transition">Daftar Akun</button>
+            </div>
+
+            <!-- Form Login -->
+            <div id="formLoginContainer">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-slate-800">Masuk Aplikasi</h2>
+                    <p class="text-sm text-slate-500">Silakan masuk untuk memulai sesi bimbingan karier</p>
+                </div>
+                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Nama Lengkap / NIM</label>
+                        <input type="text" id="loginName" required placeholder="Contoh: Ahmad Fauzi / 210101" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Password</label>
+                        <input type="password" id="loginPass" required placeholder="••••••••" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+                        Masuk Sekarang
+                    </button>
+                </form>
+            </div>
+
+            <!-- Form Signup -->
+            <div id="formSignupContainer" class="hidden">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-slate-800">Daftar Akun Baru</h2>
+                    <p class="text-sm text-slate-500">Buat akun untuk mengakses layanan BK Karier</p>
+                </div>
+                <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Peran (Role)</label>
+                        <select id="signupRole" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                            <option value="mahasiswa">Mahasiswa</option>
+                            <option value="konselor">Konselor / Admin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Nama Lengkap / NIM</label>
+                        <input type="text" id="signupName" required placeholder="Contoh: Ahmad Fauzi / 210101" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Password</label>
+                        <input type="password" id="signupPass" required placeholder="••••••••" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+                        Daftar Akun
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 2. DASHBOARD UTAMA (TERSEMBUNYI SEBELUM LOGIN) -->
+        <section id="dashboardSection" class="hidden space-y-6">
+            <!-- Tab Navigasi -->
+            <div class="flex flex-wrap gap-2 border-b pb-3">
+                <button onclick="switchTab('konsultasi')" id="tabBtn-konsultasi" class="tab-btn bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+                    <i class="fa-solid fa-comments mr-2"></i> Jadwal Konsultasi
+                </button>
+                <button onclick="switchTab('riasec')" id="tabBtn-riasec" class="tab-btn bg-white text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-lg text-sm font-medium transition border">
+                    <i class="fa-solid fa-clipboard-question mr-2"></i> Tes Minat RIASEC
+                </button>
+                <button onclick="switchTab('cv')" id="tabBtn-cv" class="tab-btn bg-white text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-lg text-sm font-medium transition border">
+                    <i class="fa-solid fa-file-lines mr-2"></i> Pembuat CV Ringkas
+                </button>
+            </div>
+
+            <!-- Konten Tab 1: Jadwal Konsultasi -->
+            <div id="tabContent-konsultasi" class="tab-content space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Form Buat Janji -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border md:col-span-1">
+                        <h3 class="font-bold text-base text-slate-800 mb-3 flex items-center">
+                            <i class="fa-solid fa-calendar-plus text-emerald-600 mr-2"></i> Buat Janji Konseling
+                        </h3>
+                        <form id="konsultasiForm" onsubmit="addKonsultasi(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Topik Bimbingan</label>
+                                <input type="text" id="kTopik" required placeholder="Misal: Konsultasi Pemilihan Karier" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal</label>
+                                <input type="date" id="kTanggal" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Jam</label>
+                                <input type="time" id="kWaktu" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-lg text-sm transition">
+                                Simpan Jadwal
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Daftar Jadwal & Lowongan -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border md:col-span-2 space-y-6">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-list-check text-emerald-600 mr-2"></i> Daftar Sesi Konsultasi
+                            </h3>
+                            <div id="listKonsultasi" class="space-y-3">
+                                <!-- Daftar item dimasukkan via JavaScript -->
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="font-bold text-base text-slate-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-briefcase text-emerald-600 mr-2"></i> Rekomendasi Lowongan Pekerjaan
+                            </h3>
+                            <div id="jobListContainer" class="space-y-3">
+                                <!-- Daftar lowongan dimasukkan via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konten Tab 2: Tes Minat RIASEC -->
+            <div id="tabContent-riasec" class="tab-content hidden space-y-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border max-w-2xl mx-auto">
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">Tes Minat Karier RIASEC</h3>
+                    <p class="text-sm text-slate-500 mb-4">Pilih bidang karier yang paling Anda sukai atau kuasai untuk mengetahui rekomendasi karier Anda.</p>
+                    
+                    <form id="riasecForm" onsubmit="submitRiasec(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Pilih Kategori Dominan Anda</label>
+                            <select id="riasecCategory" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                                <option value="Realistic">Realistic (Praktis, Mesin, Alam, Pekerjaan Lapangan)</option>
+                                <option value="Investigative">Investigative (Analitis, Riset, Sains, Pemecahan Masalah)</option>
+                                <option value="Artistic">Artistic (Kreatif, Desain, Menulis, Seni)</option>
+                                <option value="Social">Social (Mengajar, Membantu Orang, Konseling, Sosial)</option>
+                                <option value="Enterprising">Enterprising (Kepemimpinan, Berbisnis, Penjualan)</option>
+                                <option value="Conventional">Conventional (Administrasi, Keuangan, Terstruktur, Data)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg text-sm transition">
+                            Lihat Rekomendasi Karier
+                        </button>
+                    </form>
+
+                    <div id="riasecResult" class="mt-6 p-4 bg-emerald-50 rounded-lg border border-emerald-200 hidden">
+                        <h4 class="font-bold text-emerald-800 text-sm mb-1" id="resultTitle">Hasil Analisis</h4>
+                        <p class="text-xs text-slate-700" id="riasecResultText">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Konten Tab 3: Pembuat CV Ringkas -->
+            <div id="tabContent-cv" class="tab-content hidden space-y-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border max-w-3xl mx-auto">
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">Pembuat CV Singkat</h3>
+                    <p class="text-sm text-slate-500 mb-4">Isi data di bawah untuk membuat draf CV profesional Anda secara instan.</p>
+                    
+                    <form id="cvForm" onsubmit="generateCV(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap</label>
+                                <input type="text" id="cvName" required class="w-full px-3 py-2 border rounded-lg text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Email / Kontak</label>
+                                <input type="text" id="cvEmail" required class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="email@domain.com">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Pendidikan Terakhir</label>
+                                <input type="text" id="cvEdu" required class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="Contoh: S1 Teknik Informatika">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Keahlian (Skills)</label>
+                                <input type="text" id="cvSkills" required class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="Contoh: HTML, CSS, Public Speaking">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Pengalaman / Tentang Saya</label>
+                            <textarea id="cvAbout" rows="3" required class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="Ceritakan sedikit tentang pengalaman atau ringkasan diri Anda..."></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg text-sm transition">
+                            Buat & Unduh Draf CV
+                        </button>
+                    </form>
+
+                    <!-- Preview CV -->
+                    <div id="cvPreview" class="mt-8 p-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 hidden">
+                        <div class="flex justify-between items-start mb-4 border-b pb-3">
+                            <div>
+                                <h4 class="font-bold text-lg text-slate-800" id="prevName">-</h4>
+                                <p class="text-xs text-slate-500" id="prevEmail">-</p>
+                            </div>
+                            <span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-medium">Curriculum Vitae</span>
+                        </div>
+                        <div class="space-y-3 text-xs text-slate-700">
+                            <div>
+                                <strong class="block text-slate-900 mb-0.5">Pendidikan:</strong>
+                                <span id="prevEdu">-</span>
+                            </div>
+                            <div>
+                                <strong class="block text-slate-900 mb-0.5">Keahlian:</strong>
+                                <span id="prevSkills">-</span>
+                            </div>
+                            <div>
+                                <strong class="block text-slate-900 mb-0.5">Tentang / Pengalaman:</strong>
+                                <p id="prevAbout" class="mt-0.5">-</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- JavaScript Aplikasi -->
+    <script src="./app.js"></script>
+</body>
+</html>
