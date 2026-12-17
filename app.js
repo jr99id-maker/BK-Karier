@@ -77,18 +77,11 @@ let currentUser = null;
                 });
                 
                 const result = await response.json();
-                if (result.status === 'success' || result.message) {
-                    alert('Pendaftaran berhasil! Silakan masuk menggunakan akun Anda.');
-                    document.getElementById('signupForm').reset();
-                    switchAuthTab('login');
-                } else {
-                    alert('Pendaftaran berhasil dicatat.');
-                    document.getElementById('signupForm').reset();
-                    switchAuthTab('login');
-                }
+                alert('Pendaftaran berhasil! Silakan masuk menggunakan akun Anda.');
+                document.getElementById('signupForm').reset();
+                switchAuthTab('login');
             } catch (err) {
                 console.error(err);
-                // Fallback jika mode no-cors atau error parsing
                 alert('Pendaftaran terkirim! Silakan coba masuk.');
                 document.getElementById('signupForm').reset();
                 switchAuthTab('login');
@@ -122,16 +115,19 @@ let currentUser = null;
                 const result = await response.json();
                 
                 if (result.status === 'success') {
-                    currentUser = { name: result.name || name, role: result.role || 'mahasiswa' };
+                    currentUser = { 
+                        name: result.name || name, 
+                        role: result.role || 'mahasiswa' 
+                    };
                     localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                    alert('Berhasil masuk! Selamat datang, ' + currentUser.name);
+                    alert('Berhasil masuk! Selamat datang, ' + currentUser.name + ' (' + currentUser.role + ')');
                     showAppDashboard();
                 } else {
                     alert('Nama atau password salah. Silakan periksa kembali.');
                 }
             } catch (err) {
                 console.error(err);
-                // Fallback lokal jika jaringan/GAS memiliki pembatasan CORS response
+                // Fallback lokal jika ada kendala koneksi
                 currentUser = { name: name, role: 'mahasiswa' };
                 localStorage.setItem('currentUser', JSON.stringify(currentUser));
                 showAppDashboard();
@@ -168,11 +164,36 @@ let currentUser = null;
             const dashSec = document.getElementById('dashboardSection');
             const logoutBtn = document.getElementById('logoutBtn');
             const userDisplay = document.getElementById('userNameDisplay');
+            const roleBannerText = document.getElementById('roleBannerText');
+            const formJanjiContainer = document.getElementById('formJanjiContainer');
+            const listJanjiContainerWrapper = document.getElementById('listJanjiContainerWrapper');
+            const listTitleKonsul = document.getElementById('listTitleKonsul');
 
             if (loginSec) loginSec.classList.add('hidden');
             if (dashSec) dashSec.classList.remove('hidden');
             if (logoutBtn) logoutBtn.classList.remove('hidden');
-            if (userDisplay && currentUser) userDisplay.innerText = currentUser.name;
+
+            if (currentUser) {
+                const isKonselor = currentUser.role === 'konselor';
+                if (userDisplay) userDisplay.innerText = currentUser.name + (isKonselor ? ' (Konselor)' : ' (Mahasiswa)');
+                if (roleBannerText) {
+                    roleBannerText.innerText = isKonselor 
+                        ? 'Anda masuk sebagai Konselor / Admin. Anda dapat memantau seluruh jadwal sesi bimbingan mahasiswa.' 
+                        : 'Anda masuk sebagai Mahasiswa. Anda dapat membuat jadwal janji konseling baru.';
+                }
+
+                // Sembunyikan form buat janji jika login sebagai konselor
+                if (isKonselor) {
+                    if (formJanjiContainer) formJanjiContainer.classList.add('hidden');
+                    if (listJanjiContainerWrapper) listJanjiContainerWrapper.className = "bg-white p-5 rounded-xl shadow-sm border md:col-span-3 space-y-6";
+                    if (listTitleKonsul) listTitleKonsul.innerHTML = `<i class="fa-solid fa-list-check text-emerald-600 mr-2"></i> Seluruh Daftar Sesi Konsultasi Mahasiswa`;
+                } else {
+                    if (formJanjiContainer) formJanjiContainer.classList.remove('hidden');
+                    if (listJanjiContainerWrapper) listJanjiContainerWrapper.className = "bg-white p-5 rounded-xl shadow-sm border md:col-span-2 space-y-6";
+                    if (listTitleKonsul) listTitleKonsul.innerHTML = `<i class="fa-solid fa-list-check text-emerald-600 mr-2"></i> Daftar Sesi Konsultasi Saya`;
+                }
+            }
+            renderKonsultasi();
         }
 
         // Navigasi Antar Tab Aplikasi
@@ -234,17 +255,22 @@ let currentUser = null;
             const container = document.getElementById('listKonsultasi');
             if (!container) return;
 
-            const userSessions = konsultasiList.filter(item => item.userName === currentUser?.name);
+            const isKonselor = currentUser?.role === 'konselor';
+            // Jika konselor, tampilkan semua sesi. Jika mahasiswa, hanya sesi miliknya.
+            const sessionsToShow = isKonselor 
+                ? konsultasiList 
+                : konsultasiList.filter(item => item.userName === currentUser?.name);
 
-            if (userSessions.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-400 italic">Belum ada jadwal sesi konseling yang dibuat.</p>`;
+            if (sessionsToShow.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">Belum ada jadwal sesi konseling.</p>`;
                 return;
             }
 
-            container.innerHTML = userSessions.map(item => `
+            container.innerHTML = sessionsToShow.map(item => `
                 <div class="flex justify-between items-center p-3 bg-slate-50 rounded-lg border text-xs">
                     <div>
                         <strong class="text-slate-800 text-sm block mb-0.5">${item.topik}</strong>
+                        <span class="text-slate-500 block mb-1"><i class="fa-solid fa-user mr-1"></i> Pemohon: ${item.userName}</span>
                         <span class="text-slate-500"><i class="fa-regular fa-calendar mr-1"></i> ${item.tanggal} | <i class="fa-regular fa-clock mr-1"></i> ${item.waktu} WIB</span>
                     </div>
                     <button onclick="deleteKonsultasi(${item.id})" class="text-red-500 hover:text-red-700 p-2"><i class="fa-solid fa-trash-can"></i></button>

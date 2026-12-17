@@ -98,6 +98,14 @@
 
         <!-- 2. DASHBOARD UTAMA (TERSEMBUNYI SEBELUM LOGIN) -->
         <section id="dashboardSection" class="hidden space-y-6">
+            <!-- Banner Info Peran -->
+            <div id="roleBanner" class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-center justify-between text-xs text-emerald-900">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-circle-info text-emerald-600 text-base"></i>
+                    <span id="roleBannerText">Anda masuk sebagai Mahasiswa.</span>
+                </div>
+            </div>
+
             <!-- Tab Navigasi -->
             <div class="flex flex-wrap gap-2 border-b pb-3">
                 <button onclick="switchTab('konsultasi')" id="tabBtn-konsultasi" class="tab-btn bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
@@ -114,8 +122,8 @@
             <!-- Konten Tab 1: Jadwal Konsultasi -->
             <div id="tabContent-konsultasi" class="tab-content space-y-6">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <!-- Form Buat Janji -->
-                    <div class="bg-white p-5 rounded-xl shadow-sm border md:col-span-1">
+                    <!-- Form Buat Janji (Hanya Mahasiswa) -->
+                    <div id="formJanjiContainer" class="bg-white p-5 rounded-xl shadow-sm border md:col-span-1">
                         <h3 class="font-bold text-base text-slate-800 mb-3 flex items-center">
                             <i class="fa-solid fa-calendar-plus text-emerald-600 mr-2"></i> Buat Janji Konseling
                         </h3>
@@ -139,10 +147,10 @@
                     </div>
 
                     <!-- Daftar Jadwal & Lowongan -->
-                    <div class="bg-white p-5 rounded-xl shadow-sm border md:col-span-2 space-y-6">
+                    <div id="listJanjiContainerWrapper" class="bg-white p-5 rounded-xl shadow-sm border md:col-span-2 space-y-6">
                         <div>
-                            <h3 class="font-bold text-base text-slate-800 mb-3 flex items-center">
-                                <i class="fa-solid fa-list-check text-emerald-600 mr-2"></i> Daftar Sesi Konsultasi
+                            <h3 class="font-bold text-base text-slate-800 mb-3 flex items-center" id="listTitleKonsul">
+                                <i class="fa-solid fa-list-check text-emerald-600 mr-2"></i> Daftar Sesi Konsultasi Saya
                             </h3>
                             <div id="listKonsultasi" class="space-y-3">
                                 <!-- Daftar item dimasukkan via JavaScript -->
