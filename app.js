@@ -63,22 +63,23 @@
             const password = document.getElementById('signupPass').value;
             const role = document.getElementById('signupRole').value;
 
-            alert('Menghubungkan ke server Google Sheets...');
+            alert('Mengirim data ke Google Sheets...');
 
             try {
-                const response = await fetch(WEB_APP_URL, {
+                // Menggunakan mode 'no-cors' agar tidak terblokir oleh kebijakan browser terhadap Google Apps Script
+                await fetch(WEB_APP_URL, {
                     method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
                     body: JSON.stringify({ action: 'signup', name, password, role })
                 });
-                const result = await response.json();
                 
-                if (result.status === 'success') {
-                    alert('Pendaftaran berhasil! Akun tersimpan di Google Sheets.');
-                    document.getElementById('signupForm').reset();
-                    switchAuthTab('login');
-                } else {
-                    alert('Gagal mendaftar: ' + result.message);
-                }
+                // Karena mode no-cors tidak mengembalikan JSON terbaca, kita asumsikan berhasil terkirim
+                alert('Pendaftaran berhasil dikirim! Silakan coba Masuk dengan akun Anda.');
+                document.getElementById('signupForm').reset();
+                switchAuthTab('login');
             } catch (err) {
                 console.error(err);
                 alert('Terjadi kesalahan koneksi ke server.');
