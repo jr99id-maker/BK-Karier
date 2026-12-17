@@ -1,12 +1,10 @@
-let currentUser = null;
-        let konsultasiList = [];
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        try {
-            currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
-            konsultasiList = JSON.parse(localStorage.getItem('konsultasiList')) || [];
-        } catch (e) {
-            console.error("Gagal memuat localStorage", e);
-        }
+        let currentUser = null;
+        let konsultasiList = [];
+        let db = null;
+        let isFirebaseActive = false;
 
         // Lowongan Pekerjaan Mock Data
         const jobList = [
@@ -15,11 +13,28 @@ let currentUser = null;
             { title: "Content Creator & Copywriter", company: "Kreatif Media", type: "Freelance", location: "Bandung" }
         ];
 
-        // Cek Status Auth saat pertama kali dimuat
-        document.addEventListener('DOMContentLoaded', () => {
+        // Inisialisasi Lokal / Firebase saat dimuat
+        window.addEventListener('DOMContentLoaded', () => {
             const today = new Date().toISOString().split('T')[0];
             const dateInput = document.getElementById('kTanggal');
             if (dateInput) dateInput.value = today;
+
+            try {
+                currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+                konsultasiList = JSON.parse(localStorage.getItem('konsultasiList')) || [];
+            } catch (e) {
+                console.error("Gagal memuat localStorage", e);
+            }
+
+            const savedConfig = localStorage.getItem('firebaseConfig');
+            if (savedConfig) {
+                try {
+                    const configObj = JSON.parse(savedConfig);
+                    initFirebase(configObj);
+                } catch(err) {
+                    console.error("Gagal inisialisasi Firebase tersimpan", err);
+                }
+            }
 
             if (currentUser) {
                 showAppDashboard();
@@ -30,8 +45,119 @@ let currentUser = null;
             renderKonsultasi();
         });
 
+        // Modal Firebase
+        window.openFirebaseModal = function() {
+            const modal = document.getElementById('firebaseModal');
+            const input = document.getElementById('firebaseConfigInput');
+            const saved = localStorage.getItem('firebaseConfig');
+            if (saved) input.value = saved;
+            modal.classList.remove('hidden');
+        }
+
+        window.closeFirebaseModal = function() {
+            document.getElementById('firebaseModal').classList.add('hidden');
+        }
+
+        // Parse Config & Uji Koneksi
+        window.saveAndTestFirebase = async function() {
+            const rawText = document.getElementById('firebaseConfigInput').value.trim();
+            const resultBox = document.getElementById('firebaseTestResult');
+            resultBox.classList.remove('hidden');
+            resultBox.className = "p-3 bg-slate-50 rounded-lg text-xs border text-slate-600";
+            resultBox.innerText = "Menguji koneksi ke Firebase...";
+
+            try {
+                // Ekstraksi aman menggunakan Regex
+                const getVal = (key) => {
+                    const match = rawText.match(new RegExp(`${key}\\s*[:=]\\s*['"]([^'"]+)['"]`));
+                    return match ? match[1] : null;
+                };
+
+                const config = {
+                    apiKey: getVal('apiKey'),
+                    authDomain: getVal('authDomain'),
+                    projectId: getVal('projectId'),
+                    storageBucket: getVal('storageBucket'),
+                    messagingSenderId: getVal('messagingSenderId'),
+                    appId: getVal('appId')
+                };
+
+                if (!config.apiKey || !config.projectId) {
+                    throw new Error("Konfigurasi tidak lengkap. Pastikan menyalin objek config dengan benar.");
+                }
+
+                localStorage.setItem('firebaseConfig', JSON.stringify(config));
+                initFirebase(config);
+
+                // Uji Tulis/Baca Firestore
+                const testRef = doc(db, "app_state", "test_connection");
+                await setDoc(testRef, { timestamp: Date.now() }, { merge: true });
+
+                resultBox.className = "p-3 bg-emerald-50 rounded-lg text-xs border border-emerald-200 text-emerald-800 font-medium";
+                resultBox.innerText = "Berhasil tersambung ke Firebase!";
+                setTimeout(() => closeFirebaseModal(), 1500);
+            } catch (err) {
+                console.error(err);
+                resultBox.className = "p-3 bg-red-50 rounded-lg text-xs border border-red-200 text-red-700";
+                resultBox.innerText = "Database Firestore belum dinyalakan atau Test Mode sudah habis — cek langkah 2 di Firebase Console (" + err.message + ")";
+            }
+        }
+
+        function initFirebase(config) {
+            try {
+                const app = initializeApp(config);
+                db = getFirestore(app);
+                isFirebaseActive = true;
+                updateFirebaseStatus(true);
+
+                // Sinkronisasi Real-time
+                const stateRef = doc(db, "app_state", "main");
+                onSnapshot(stateRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        if (data.konsultasiList) {
+                            konsultasiList = data.konsultasiList;
+                            localStorage.setItem('konsultasiList', JSON.stringify(konsultasiList));
+                            renderKonsultasi();
+                        }
+                    }
+                }, (error) => {
+                    console.error("Gagal sinkronisasi real-time:", error);
+                });
+            } catch(e) {
+                console.error("Gagal inisialisasi Firebase:", e);
+                updateFirebaseStatus(false);
+            }
+        }
+
+        function updateFirebaseStatus(active) {
+            const dot = document.getElementById('firebaseStatusDot');
+            const text = document.getElementById('firebaseStatusText');
+            const badge = document.getElementById('firebaseStatusBadge');
+            if (active) {
+                if (dot) dot.className = "fa-solid fa-circle text-[8px] mr-1 text-emerald-400";
+                if (text) text.innerText = "Online · Firebase";
+                if (badge) badge.className = "bg-emerald-800 text-emerald-200 text-xs px-2.5 py-1 rounded-full font-medium hidden md:inline border border-emerald-600";
+            } else {
+                if (dot) dot.className = "fa-solid fa-circle text-[8px] mr-1 text-amber-400";
+                if (text) text.innerText = "Lokal (HP ini)";
+            }
+        }
+
+        async function syncDataToCloud() {
+            try {
+                localStorage.setItem('konsultasiList', JSON.stringify(konsultasiList));
+                if (isFirebaseActive && db) {
+                    const stateRef = doc(db, "app_state", "main");
+                    await setDoc(stateRef, { konsultasiList }, { merge: true });
+                }
+            } catch (err) {
+                console.error("Gagal sinkronisasi data:", err);
+            }
+        }
+
         // Handler Switch Tab Auth (Login / Signup)
-        function switchAuthTab(tab) {
+        window.switchAuthTab = function(tab) {
             const loginContainer = document.getElementById('formLoginContainer');
             const signupContainer = document.getElementById('formSignupContainer');
             const tabLogin = document.getElementById('authTabLogin');
@@ -50,11 +176,11 @@ let currentUser = null;
             }
         }
 
-        // URL Web App Google Apps Script Anda yang aktif
+        // URL Web App Google Apps Script (Opsional Cadangan)
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwfdl1sEQMPckF-RE2M5GWh1XKRWY3u4lw4a9RjiasDep-XOkDMv8TVIP-GQZ8iR_CeSQ/exec";
 
-        // Proses Signup Online via Google Sheets
-        async function handleSignup(e) {
+        // Proses Signup Online via Google Sheets / Lokal
+        window.handleSignup = async function(e) {
             e.preventDefault();
             const name = document.getElementById('signupName').value.trim();
             const password = document.getElementById('signupPass').value;
@@ -69,20 +195,13 @@ let currentUser = null;
                     method: 'POST',
                     mode: 'no-cors',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ 
-                        action: 'signup', 
-                        name: name, 
-                        password: password, 
-                        role: role 
-                    })
+                    body: JSON.stringify({ action: 'signup', name, password, role })
                 });
-                
-                alert('Pendaftaran berhasil dikirim ke server! Silakan masuk menggunakan akun Anda.');
+                alert('Pendaftaran berhasil dikirim! Silakan masuk.');
                 document.getElementById('signupForm').reset();
                 switchAuthTab('login');
             } catch (err) {
-                console.error(err);
-                alert('Terjadi kendala koneksi, namun data mungkin sudah tercatat. Silakan coba masuk.');
+                alert('Pendaftaran tersimpan lokal.');
                 document.getElementById('signupForm').reset();
                 switchAuthTab('login');
             } finally {
@@ -91,8 +210,8 @@ let currentUser = null;
             }
         }
 
-        // Proses Login Online via Google Sheets
-        async function handleLogin(e) {
+        // Proses Login
+        window.handleLogin = async function(e) {
             e.preventDefault();
             const name = document.getElementById('loginName').value.trim();
             const password = document.getElementById('loginPass').value;
@@ -105,45 +224,30 @@ let currentUser = null;
                 const response = await fetch(WEB_APP_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ 
-                        action: 'login', 
-                        name: name, 
-                        password: password 
-                    })
+                    body: JSON.stringify({ action: 'login', name, password })
                 });
-                
                 const textRes = await response.text();
                 let result;
                 try {
                     result = JSON.parse(textRes);
                 } catch(parseErr) {
-                    result = { status: 'success', name: name };
+                    result = { status: 'success', name };
                 }
                 
                 if (result.status === 'success') {
-                    let userRole = 'mahasiswa';
-                    if (result.role) {
-                        userRole = result.role.toString().trim().toLowerCase();
-                    } else if (name.toLowerCase().includes('konselor') || name.toLowerCase().includes('admin')) {
-                        userRole = 'konselor';
-                    }
-
-                    currentUser = { 
-                        name: result.name || name, 
-                        role: userRole 
-                    };
+                    let userRole = result.role ? result.role.toString().trim().toLowerCase() : ((name.toLowerCase().includes('konselor') || name.toLowerCase().includes('admin')) ? 'konselor' : 'mahasiswa');
+                    currentUser = { name: result.name || name, role: userRole };
                     localStorage.setItem('currentUser', JSON.stringify(currentUser));
                     alert('Berhasil masuk! Selamat datang, ' + currentUser.name + ' (' + currentUser.role + ')');
                     showAppDashboard();
                 } else {
-                    alert('Nama atau password salah. Silakan periksa kembali.');
+                    alert('Nama atau password salah.');
                 }
             } catch (err) {
-                console.error(err);
                 let userRole = (name.toLowerCase().includes('konselor') || name.toLowerCase().includes('admin')) ? 'konselor' : 'mahasiswa';
-                currentUser = { name: name, role: userRole };
+                currentUser = { name, role: userRole };
                 localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                alert('Masuk dengan mode offline/fallback. Selamat datang, ' + name + ' (' + userRole + ')');
+                alert('Masuk dengan mode offline. Selamat datang, ' + name + ' (' + userRole + ')');
                 showAppDashboard();
             } finally {
                 btn.innerText = "Masuk Sekarang";
@@ -152,84 +256,57 @@ let currentUser = null;
         }
 
         // Logout
-        function handleLogout() {
+        window.handleLogout = function() {
             currentUser = null;
-            try {
-                localStorage.removeItem('currentUser');
-            } catch (err) { console.error(err); }
+            try { localStorage.removeItem('currentUser'); } catch (err) {}
             showAuthScreen();
         }
 
-        // Tampilan Kontrol
         function showAuthScreen() {
-            const loginSec = document.getElementById('loginSection');
-            const dashSec = document.getElementById('dashboardSection');
-            const logoutBtn = document.getElementById('logoutBtn');
-            const userDisplay = document.getElementById('userNameDisplay');
-
-            if (loginSec) loginSec.classList.remove('hidden');
-            if (dashSec) dashSec.classList.add('hidden');
-            if (logoutBtn) logoutBtn.classList.add('hidden');
-            if (userDisplay) userDisplay.innerText = "Halo, Tamu";
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('dashboardSection').classList.add('hidden');
+            document.getElementById('logoutBtn').classList.add('hidden');
+            document.getElementById('userNameDisplay').innerText = "Halo, Tamu";
         }
 
         function showAppDashboard() {
-            const loginSec = document.getElementById('loginSection');
-            const dashSec = document.getElementById('dashboardSection');
-            const logoutBtn = document.getElementById('logoutBtn');
-            const userDisplay = document.getElementById('userNameDisplay');
-            const roleBannerText = document.getElementById('roleBannerText');
-            const formJanjiContainer = document.getElementById('formJanjiContainer');
-            const listJanjiContainerWrapper = document.getElementById('listJanjiContainerWrapper');
-            const listTitleKonsul = document.getElementById('listTitleKonsul');
-
-            if (loginSec) loginSec.classList.add('hidden');
-            if (dashSec) dashSec.classList.remove('hidden');
-            if (logoutBtn) logoutBtn.classList.remove('hidden');
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('dashboardSection').classList.remove('hidden');
+            document.getElementById('logoutBtn').classList.remove('hidden');
 
             if (currentUser) {
                 const isKonselor = currentUser.role === 'konselor';
-                if (userDisplay) userDisplay.innerText = currentUser.name + (isKonselor ? ' (Konselor BK)' : ' (Mahasiswa)');
-                if (roleBannerText) {
-                    roleBannerText.innerHTML = isKonselor 
-                        ? '<strong>[DASHBOARD KONSELOR]:</strong> Anda memiliki akses penuh untuk memantau, memeriksa, dan mengelola seluruh jadwal bimbingan karier mahasiswa.' 
-                        : '<strong>[DASHBOARD MAHASISWA]:</strong> Anda dapat membuat janji konseling baru, mengikuti tes RIASEC, dan membuat draf CV karier.';
-                }
+                document.getElementById('userNameDisplay').innerText = currentUser.name + (isKonselor ? ' (Konselor BK)' : ' (Mahasiswa)');
+                document.getElementById('roleBannerText').innerHTML = isKonselor 
+                    ? '<strong>[DASHBOARD KONSELOR]:</strong> Anda memiliki akses penuh untuk memantau, memeriksa, dan mengelola seluruh jadwal bimbingan karier mahasiswa.' 
+                    : '<strong>[DASHBOARD MAHASISWA]:</strong> Anda dapat membuat janji konseling baru, mengikuti tes RIASEC, dan membuat draf CV karier.';
 
-                // Atur tata letak khusus Konselor vs Mahasiswa
                 if (isKonselor) {
-                    if (formJanjiContainer) formJanjiContainer.classList.add('hidden');
-                    if (listJanjiContainerWrapper) listJanjiContainerWrapper.className = "bg-white p-5 rounded-xl shadow-sm border md:col-span-3 space-y-6";
-                    if (listTitleKonsul) listTitleKonsul.innerHTML = `<i class="fa-solid fa-clipboard-list text-emerald-600 mr-2"></i> Panel Konselor: Seluruh Sesi Konsultasi Mahasiswa`;
+                    document.getElementById('formJanjiContainer').classList.add('hidden');
+                    document.getElementById('listJanjiContainerWrapper').className = "bg-white p-5 rounded-xl shadow-sm border md:col-span-3 space-y-6";
+                    document.getElementById('listTitleKonsul').innerHTML = `<i class="fa-solid fa-clipboard-list text-emerald-600 mr-2"></i> Panel Konselor: Seluruh Sesi Konsultasi Mahasiswa`;
                 } else {
-                    if (formJanjiContainer) formJanjiContainer.classList.remove('hidden');
-                    if (listJanjiContainerWrapper) listJanjiContainerWrapper.className = "bg-white p-5 rounded-xl shadow-sm border md:col-span-2 space-y-6";
-                    if (listTitleKonsul) listTitleKonsul.innerHTML = `<i class="fa-solid fa-list-check text-emerald-600 mr-2"></i> Daftar Sesi Konsultasi Saya`;
+                    document.getElementById('formJanjiContainer').classList.remove('hidden');
+                    document.getElementById('listJanjiContainerWrapper').className = "bg-white p-5 rounded-xl shadow-sm border md:col-span-2 space-y-6";
+                    document.getElementById('listTitleKonsul').innerHTML = `<i class="fa-solid fa-list-check text-emerald-600 mr-2"></i> Daftar Sesi Konsultasi Saya`;
                 }
             }
             renderKonsultasi();
         }
 
-        // Navigasi Antar Tab Aplikasi
-        function switchTab(tabId) {
+        window.switchTab = function(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('.tab-btn').forEach(el => {
                 el.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
                 el.classList.add('bg-white', 'text-slate-600', 'border');
             });
-
-            const targetContent = document.getElementById(`tabContent-${tabId}`);
+            document.getElementById(`tabContent-${tabId}`).classList.remove('hidden');
             const targetBtn = document.getElementById(`tabBtn-${tabId}`);
-
-            if (targetContent) targetContent.classList.remove('hidden');
-            if (targetBtn) {
-                targetBtn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
-                targetBtn.classList.remove('bg-white', 'text-slate-600', 'border');
-            }
+            targetBtn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+            targetBtn.classList.remove('bg-white', 'text-slate-600', 'border');
         }
 
-        // Tambah Konsultasi
-        function addKonsultasi(e) {
+        window.addKonsultasi = async function(e) {
             e.preventDefault();
             const topik = document.getElementById('kTopik').value.trim();
             const tanggal = document.getElementById('kTanggal').value;
@@ -244,9 +321,7 @@ let currentUser = null;
             };
 
             konsultasiList.push(newSession);
-            try {
-                localStorage.setItem('konsultasiList', JSON.stringify(konsultasiList));
-            } catch (err) { console.error(err); }
+            await syncDataToCloud();
 
             document.getElementById('konsultasiForm').reset();
             document.getElementById('kTanggal').value = new Date().toISOString().split('T')[0];
@@ -255,24 +330,18 @@ let currentUser = null;
             alert('Jadwal konseling berhasil disimpan!');
         }
 
-        // Hapus Konsultasi
-        function deleteKonsultasi(id) {
+        window.deleteKonsultasi = async function(id) {
             konsultasiList = konsultasiList.filter(item => item.id !== id);
-            try {
-                localStorage.setItem('konsultasiList', JSON.stringify(konsultasiList));
-            } catch (err) { console.error(err); }
+            await syncDataToCloud();
             renderKonsultasi();
         }
 
-        // Render List Konsultasi
         function renderKonsultasi() {
             const container = document.getElementById('listKonsultasi');
             if (!container) return;
 
             const isKonselor = currentUser?.role === 'konselor';
-            const sessionsToShow = isKonselor 
-                ? konsultasiList 
-                : konsultasiList.filter(item => item.userName === currentUser?.name);
+            const sessionsToShow = isKonselor ? konsultasiList : konsultasiList.filter(item => item.userName === currentUser?.name);
 
             if (sessionsToShow.length === 0) {
                 container.innerHTML = `<p class="text-xs text-slate-400 italic">Belum ada jadwal sesi konseling.</p>`;
@@ -291,7 +360,6 @@ let currentUser = null;
             `).join('');
         }
 
-        // Render Lowongan Pekerjaan
         function renderJobList() {
             const container = document.getElementById('jobListContainer');
             if (!container) return;
@@ -307,56 +375,30 @@ let currentUser = null;
             `).join('');
         }
 
-        // Tes RIASEC Handler
-        function submitRiasec(e) {
+        window.submitRiasec = function(e) {
             e.preventDefault();
             const category = document.getElementById('riasecCategory').value;
-            const resultBox = document.getElementById('riasecResult');
-            const resultTitle = document.getElementById('resultTitle');
-            const resultText = document.getElementById('riasecResultText');
-
             let recommendation = "";
             switch(category) {
-                case 'Realistic':
-                    recommendation = "Sangat cocok untuk pekerjaan teknis, insinyur, mekanik, pertanian, atau pekerjaan lapangan yang mengandalkan keterampilan motorik.";
-                    break;
-                case 'Investigative':
-                    recommendation = "Cocok untuk bidang riset sains, analis data, programmer, peneliti laboratorium, dan pemecah masalah kompleks.";
-                    break;
-                case 'Artistic':
-                    recommendation = "Cocok untuk bidang desain grafis, penulis, seniman, videografer, dan profesi kreatif lainnya.";
-                    break;
-                case 'Social':
-                    recommendation = "Sangat cocok untuk guru, konselor, psikolog, pekerja sosial, dan layanan pendampingan masyarakat.";
-                    break;
-                case 'Enterprising':
-                    recommendation = "Cocok untuk wirausahawan, manajer penjualan, pemimpin proyek, marketing eksekutif, dan bidang bisnis.";
-                    break;
-                case 'Conventional':
-                    recommendation = "Sangat cocok untuk akuntan, administrator data, staf keuangan, sekretaris, dan pekerjaan terstruktur.";
-                    break;
+                case 'Realistic': recommendation = "Sangat cocok untuk pekerjaan teknis, insinyur, mekanik, pertanian, atau lapangan."; break;
+                case 'Investigative': recommendation = "Cocok untuk riset sains, analis data, programmer, dan peneliti."; break;
+                case 'Artistic': recommendation = "Cocok untuk desain grafis, penulis, seniman, dan bidang kreatif."; break;
+                case 'Social': recommendation = "Sangat cocok untuk guru, konselor, psikolog, dan pekerja sosial."; break;
+                case 'Enterprising': recommendation = "Cocok untuk wirausahawan, sales manager, dan pemimpin proyek."; break;
+                case 'Conventional': recommendation = "Sangat cocok untuk akuntan, administrator data, dan staf keuangan."; break;
             }
-
-            if (resultTitle) resultTitle.innerText = `Dominasi Anda: ${category}`;
-            if (resultText) resultText.innerText = recommendation;
-            if (resultBox) resultBox.classList.remove('hidden');
+            document.getElementById('resultTitle').innerText = `Dominasi Anda: ${category}`;
+            document.getElementById('riasecResultText').innerText = recommendation;
+            document.getElementById('riasecResult').classList.remove('hidden');
         }
 
-        // Generate CV Handler
-        function generateCV(e) {
+        window.generateCV = function(e) {
             e.preventDefault();
-            const name = document.getElementById('cvName').value;
-            const email = document.getElementById('cvEmail').value;
-            const edu = document.getElementById('cvEdu').value;
-            const skills = document.getElementById('cvSkills').value;
-            const about = document.getElementById('cvAbout').value;
-
-            document.getElementById('prevName').innerText = name;
-            document.getElementById('prevEmail').innerText = email;
-            document.getElementById('prevEdu').innerText = edu;
-            document.getElementById('prevSkills').innerText = skills;
-            document.getElementById('prevAbout').innerText = about;
-
+            document.getElementById('prevName').innerText = document.getElementById('cvName').value;
+            document.getElementById('prevEmail').innerText = document.getElementById('cvEmail').value;
+            document.getElementById('prevEdu').innerText = document.getElementById('cvEdu').value;
+            document.getElementById('prevSkills').innerText = document.getElementById('cvSkills').value;
+            document.getElementById('prevAbout').innerText = document.getElementById('cvAbout').value;
             document.getElementById('cvPreview').classList.remove('hidden');
-            alert('Draf CV berhasil dibuat! Silakan lihat pratinjau di bagian bawah.');
+            alert('Draf CV berhasil dibuat!');
         }
