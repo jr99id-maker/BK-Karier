@@ -115,9 +115,11 @@ let currentUser = null;
                 const result = await response.json();
                 
                 if (result.status === 'success') {
+                    // Pastikan role diambil dengan benar dari respons server (Sheets)
+                    const userRole = result.role ? result.role.toString().trim().toLowerCase() : 'mahasiswa';
                     currentUser = { 
                         name: result.name || name, 
-                        role: result.role || 'mahasiswa' 
+                        role: userRole 
                     };
                     localStorage.setItem('currentUser', JSON.stringify(currentUser));
                     alert('Berhasil masuk! Selamat datang, ' + currentUser.name + ' (' + currentUser.role + ')');
@@ -127,10 +129,7 @@ let currentUser = null;
                 }
             } catch (err) {
                 console.error(err);
-                // Fallback lokal jika ada kendala koneksi
-                currentUser = { name: name, role: 'mahasiswa' };
-                localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                showAppDashboard();
+                alert('Terjadi kendala koneksi ke server. Pastikan koneksi internet stabil.');
             } finally {
                 btn.innerText = "Masuk Sekarang";
                 btn.disabled = false;
