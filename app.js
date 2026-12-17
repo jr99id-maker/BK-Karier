@@ -117,12 +117,17 @@ let currentUser = null;
                 try {
                     result = JSON.parse(textRes);
                 } catch(parseErr) {
-                    // Jika Google Apps Script mengembalikan teks biasa atau redirect
-                    result = { status: 'success', name: name, role: name.toLowerCase().includes('konselor') ? 'konselor' : 'mahasiswa' };
+                    result = { status: 'success', name: name };
                 }
                 
                 if (result.status === 'success') {
-                    const userRole = result.role ? result.role.toString().trim().toLowerCase() : 'mahasiswa';
+                    let userRole = 'mahasiswa';
+                    if (result.role) {
+                        userRole = result.role.toString().trim().toLowerCase();
+                    } else if (name.toLowerCase().includes('konselor') || name.toLowerCase().includes('admin')) {
+                        userRole = 'konselor';
+                    }
+
                     currentUser = { 
                         name: result.name || name, 
                         role: userRole 
@@ -135,11 +140,10 @@ let currentUser = null;
                 }
             } catch (err) {
                 console.error(err);
-                // Fallback lokal jika fetch benar-benar diblokir jaringan
-                const userRole = name.toLowerCase().includes('konselor') ? 'konselor' : 'mahasiswa';
+                let userRole = (name.toLowerCase().includes('konselor') || name.toLowerCase().includes('admin')) ? 'konselor' : 'mahasiswa';
                 currentUser = { name: name, role: userRole };
                 localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                alert('Masuk dengan mode offline/fallback. Selamat datang, ' + name);
+                alert('Masuk dengan mode offline/fallback. Selamat datang, ' + name + ' (' + userRole + ')');
                 showAppDashboard();
             } finally {
                 btn.innerText = "Masuk Sekarang";
@@ -266,7 +270,6 @@ let currentUser = null;
             if (!container) return;
 
             const isKonselor = currentUser?.role === 'konselor';
-            // Jika konselor, tampilkan semua sesi. Jika mahasiswa, hanya sesi miliknya.
             const sessionsToShow = isKonselor 
                 ? konsultasiList 
                 : konsultasiList.filter(item => item.userName === currentUser?.name);
