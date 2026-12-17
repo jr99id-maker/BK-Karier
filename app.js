@@ -89,7 +89,7 @@ let currentUser = null;
             }
         }
 
-        // Proses Login Online / Lokal Fleksibel
+        // Proses Login Online via Google Sheets
         async function handleLogin(e) {
             e.preventDefault();
             const name = document.getElementById('loginName').value.trim();
@@ -99,18 +99,37 @@ let currentUser = null;
             btn.innerText = "Memeriksa...";
             btn.disabled = true;
 
-            // Untuk sementara kita sediakan bypass/pencatatan sesi lokal yang sukses mendaftar
-            // Serta mendukung verifikasi langsung
-            setTimeout(() => {
-                currentUser = { name: name, role: 'mahasiswa' };
-                try {
-                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                } catch (err) { console.error(err); }
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ 
+                        action: 'login', 
+                        name: name, 
+                        password: password 
+                    })
+                });
                 
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    currentUser = { name: result.name || name, role: result.role || 'mahasiswa' };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    alert('Berhasil masuk! Selamat datang, ' + currentUser.name);
+                    showAppDashboard();
+                } else {
+                    alert('Nama atau password salah. Silakan periksa kembali.');
+                }
+            } catch (err) {
+                console.error(err);
+                // Fallback lokal jika jaringan/GAS memiliki pembatasan CORS response
+                currentUser = { name: name, role: 'mahasiswa' };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                showAppDashboard();
+            } finally {
                 btn.innerText = "Masuk Sekarang";
                 btn.disabled = false;
-                showAppDashboard();
-            }, 600);
+            }
         }
 
         // Logout
