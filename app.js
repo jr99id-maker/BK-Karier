@@ -185,18 +185,18 @@ let currentUser = null;
 
             if (currentUser) {
                 const isKonselor = currentUser.role === 'konselor';
-                if (userDisplay) userDisplay.innerText = currentUser.name + (isKonselor ? ' (Konselor)' : ' (Mahasiswa)');
+                if (userDisplay) userDisplay.innerText = currentUser.name + (isKonselor ? ' (Konselor BK)' : ' (Mahasiswa)');
                 if (roleBannerText) {
-                    roleBannerText.innerText = isKonselor 
-                        ? 'Anda masuk sebagai Konselor / Admin. Anda dapat memantau seluruh jadwal sesi bimbingan mahasiswa.' 
-                        : 'Anda masuk sebagai Mahasiswa. Anda dapat membuat jadwal janji konseling baru.';
+                    roleBannerText.innerHTML = isKonselor 
+                        ? '<strong>[DASHBOARD KONSELOR]:</strong> Anda memiliki akses penuh untuk memantau, memeriksa, dan mengelola seluruh jadwal bimbingan karier mahasiswa.' 
+                        : '<strong>[DASHBOARD MAHASISWA]:</strong> Anda dapat membuat janji konseling baru, mengikuti tes RIASEC, dan membuat draf CV karier.';
                 }
 
-                // Sembunyikan form buat janji jika login sebagai konselor
+                // Atur tata letak khusus Konselor vs Mahasiswa
                 if (isKonselor) {
                     if (formJanjiContainer) formJanjiContainer.classList.add('hidden');
                     if (listJanjiContainerWrapper) listJanjiContainerWrapper.className = "bg-white p-5 rounded-xl shadow-sm border md:col-span-3 space-y-6";
-                    if (listTitleKonsul) listTitleKonsul.innerHTML = `<i class="fa-solid fa-list-check text-emerald-600 mr-2"></i> Seluruh Daftar Sesi Konsultasi Mahasiswa`;
+                    if (listTitleKonsul) listTitleKonsul.innerHTML = `<i class="fa-solid fa-clipboard-list text-emerald-600 mr-2"></i> Panel Konselor: Seluruh Sesi Konsultasi Mahasiswa`;
                 } else {
                     if (formJanjiContainer) formJanjiContainer.classList.remove('hidden');
                     if (listJanjiContainerWrapper) listJanjiContainerWrapper.className = "bg-white p-5 rounded-xl shadow-sm border md:col-span-2 space-y-6";
