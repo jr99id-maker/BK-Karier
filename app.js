@@ -66,11 +66,11 @@
             alert('Mengirim data ke Google Sheets...');
 
             try {
-                // Menggunakan URLSearchParams agar Google Apps Script mudah membaca parameter via e.parameter
                 await fetch(WEB_APP_URL, {
                     method: 'POST',
                     mode: 'no-cors',
-                    body: new URLSearchParams({ 
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
                         action: 'signup', 
                         name: name, 
                         password: password, 
@@ -78,7 +78,7 @@
                     })
                 });
                 
-                alert('Pendaftaran berhasil dikirim! Pastikan Google Apps Script Anda sudah di-deploy ulang (New Version) agar data masuk ke Sheets.');
+                alert('Pendaftaran berhasil dikirim! Silakan cek Google Sheets Anda.');
                 document.getElementById('signupForm').reset();
                 switchAuthTab('login');
             } catch (err) {
