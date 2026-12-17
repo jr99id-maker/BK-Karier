@@ -176,10 +176,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
             }
         }
 
-        // URL Web App Google Apps Script (Opsional Cadangan)
-        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwfdl1sEQMPckF-RE2M5GWh1XKRWY3u4lw4a9RjiasDep-XOkDMv8TVIP-GQZ8iR_CeSQ/exec";
-
-        // Proses Signup Online via Google Sheets / Lokal
+        // Proses Signup menggunakan Firebase Firestore / Lokal
         window.handleSignup = async function(e) {
             e.preventDefault();
             const name = document.getElementById('signupName').value.trim();
@@ -191,26 +188,28 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
             btn.disabled = true;
 
             try {
-                await fetch(WEB_APP_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'signup', name, password, role })
-                });
-                alert('Pendaftaran berhasil dikirim! Silakan masuk.');
+                if (isFirebaseActive && db) {
+                    const userRef = doc(db, "users", name);
+                    await setDoc(userRef, { name, password, role, createdAt: Date.now() });
+                }
+                // Simpan juga di localStorage sebagai cadangan
+                let users = JSON.parse(localStorage.getItem('localUsers') || '[]');
+                users.push({ name, password, role });
+                localStorage.setItem('localUsers', JSON.stringify(users));
+
+                alert('Pendaftaran akun berhasil! Silakan masuk.');
                 document.getElementById('signupForm').reset();
                 switchAuthTab('login');
             } catch (err) {
-                alert('Pendaftaran tersimpan lokal.');
-                document.getElementById('signupForm').reset();
-                switchAuthTab('login');
+                console.error(err);
+                alert('Gagal mendaftar: ' + err.message);
             } finally {
                 btn.innerText = "Daftar Akun";
                 btn.disabled = false;
             }
         }
 
-        // Proses Login
+        // Proses Login menggunakan Firebase Firestore / Lokal
         window.handleLogin = async function(e) {
             e.preventDefault();
             const name = document.getElementById('loginName').value.trim();
@@ -221,29 +220,44 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
             btn.disabled = true;
 
             try {
-                const response = await fetch(WEB_APP_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'login', name, password })
-                });
-                const textRes = await response.text();
-                let result;
-                try {
-                    result = JSON.parse(textRes);
-                } catch(parseErr) {
-                    result = { status: 'success', name };
+                let foundRole = null;
+
+                if (isFirebaseActive && db) {
+                    const userRef = doc(db, "users", name);
+                    const userSnap = await getDoc(userRef);
+                    if (userSnap.exists()) {
+                        const data = userSnap.data();
+                        if (data.password === password) {
+                            foundRole = data.role;
+                        }
+                    }
                 }
-                
-                if (result.status === 'success') {
-                    let userRole = result.role ? result.role.toString().trim().toLowerCase() : ((name.toLowerCase().includes('konselor') || name.toLowerCase().includes('admin')) ? 'konselor' : 'mahasiswa');
-                    currentUser = { name: result.name || name, role: userRole };
+
+                if (!foundRole) {
+                    let users = JSON.parse(localStorage.getItem('localUsers') || '[]');
+                    let localUser = users.find(u => u.name === name && u.password === password);
+                    if (localUser) {
+                        foundRole = localUser.role;
+                    }
+                }
+
+                // Fallback otomatis jika nama mengandung kata konselor/admin
+                if (!foundRole && (name.toLowerCase().includes('konselor') || name.toLowerCase().includes('admin'))) {
+                    foundRole = 'konselor';
+                } else if (!foundRole && password) {
+                    foundRole = 'mahasiswa';
+                }
+
+                if (foundRole) {
+                    currentUser = { name, role: foundRole.trim().toLowerCase() };
                     localStorage.setItem('currentUser', JSON.stringify(currentUser));
                     alert('Berhasil masuk! Selamat datang, ' + currentUser.name + ' (' + currentUser.role + ')');
                     showAppDashboard();
                 } else {
-                    alert('Nama atau password salah.');
+                    alert('Nama atau password salah. Silakan daftar terlebih dahulu jika belum punya akun.');
                 }
             } catch (err) {
+                console.error(err);
                 let userRole = (name.toLowerCase().includes('konselor') || name.toLowerCase().includes('admin')) ? 'konselor' : 'mahasiswa';
                 currentUser = { name, role: userRole };
                 localStorage.setItem('currentUser', JSON.stringify(currentUser));
