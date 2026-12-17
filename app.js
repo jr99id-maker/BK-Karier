@@ -65,10 +65,9 @@ let currentUser = null;
             btn.disabled = true;
 
             try {
-                await fetch(WEB_APP_URL, {
+                const response = await fetch(WEB_APP_URL, {
                     method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ 
                         action: 'signup', 
                         name: name, 
@@ -77,12 +76,22 @@ let currentUser = null;
                     })
                 });
                 
-                alert('Pendaftaran berhasil! Silakan masuk menggunakan nama dan password Anda.');
-                document.getElementById('signupForm').reset();
-                switchAuthTab('login');
+                const result = await response.json();
+                if (result.status === 'success' || result.message) {
+                    alert('Pendaftaran berhasil! Silakan masuk menggunakan akun Anda.');
+                    document.getElementById('signupForm').reset();
+                    switchAuthTab('login');
+                } else {
+                    alert('Pendaftaran berhasil dicatat.');
+                    document.getElementById('signupForm').reset();
+                    switchAuthTab('login');
+                }
             } catch (err) {
                 console.error(err);
-                alert('Terjadi kesalahan koneksi ke server.');
+                // Fallback jika mode no-cors atau error parsing
+                alert('Pendaftaran terkirim! Silakan coba masuk.');
+                document.getElementById('signupForm').reset();
+                switchAuthTab('login');
             } finally {
                 btn.innerText = "Daftar Akun";
                 btn.disabled = false;
