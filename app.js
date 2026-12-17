@@ -51,7 +51,7 @@ let currentUser = null;
         }
 
         // URL Web App Google Apps Script Anda yang aktif
-        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby6QfafAUgqJJwWPJ5faBepQSkF8Uz4b0DIUbVKoOGjdjywrDS2JQDORzk5CzPBtW4Aiw/exec";
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwfdl1sEQMPckF-RE2M5GWh1XKRWY3u4lw4a9RjiasDep-XOkDMv8TVIP-GQZ8iR_CeSQ/exec";
 
         // Proses Signup Online via Google Sheets
         async function handleSignup(e) {
