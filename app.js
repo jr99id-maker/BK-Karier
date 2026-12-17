@@ -66,18 +66,19 @@
             alert('Mengirim data ke Google Sheets...');
 
             try {
-                // Menggunakan mode 'no-cors' agar tidak terblokir oleh kebijakan browser terhadap Google Apps Script
+                // Menggunakan URLSearchParams agar Google Apps Script mudah membaca parameter via e.parameter
                 await fetch(WEB_APP_URL, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ action: 'signup', name, password, role })
+                    body: new URLSearchParams({ 
+                        action: 'signup', 
+                        name: name, 
+                        password: password, 
+                        role: role 
+                    })
                 });
                 
-                // Karena mode no-cors tidak mengembalikan JSON terbaca, kita asumsikan berhasil terkirim
-                alert('Pendaftaran berhasil dikirim! Silakan coba Masuk dengan akun Anda.');
+                alert('Pendaftaran berhasil dikirim! Pastikan Google Apps Script Anda sudah di-deploy ulang (New Version) agar data masuk ke Sheets.');
                 document.getElementById('signupForm').reset();
                 switchAuthTab('login');
             } catch (err) {
